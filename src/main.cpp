@@ -2,6 +2,7 @@
 #include <unordered_map>
 #include "pcap_reader.h"
 #include "packet_parser.h"
+#include "sni_extractor.h"
 #include "types.h"
 
 int main(int argc, char* argv[]) {
@@ -29,17 +30,24 @@ int main(int argc, char* argv[]) {
         t.dst_port = p.dst_port;
         t.protocol = p.protocol;
 
-        Flow& f = flows[t];      // nahi hai toh naya ban jaata hai
+        Flow& f = flows[t];
         f.packets++;
         f.bytes += pkt.data.size();
+
+        // HTTPS ka pehla data packet: domain nikalo
+        if (f.sni.empty() && p.protocol == 6 && p.dst_port == 443 &&
+            p.payload_length > 5) {
+            const uint8_t* payload = pkt.data.data() + p.payload_offset;
+            auto sni = SNIExtractor::extract(payload, p.payload_length);
+            if (sni) f.sni = *sni;
+        }
     }
 
+    std::cout << "[Detected domains]\n";
     for (const auto& [t, f] : flows) {
-        std::cout << (t.protocol == 6 ? "TCP " : "UDP ")
-                  << t.src_ip << ":" << t.src_port << " -> "
-                  << t.dst_ip << ":" << t.dst_port
-                  << "  packets=" << f.packets
-                  << " bytes=" << f.bytes << "\n";
+        if (!f.sni.empty())
+            std::cout << "  " << t.src_ip << ":" << t.src_port
+                      << " -> " << f.sni << "\n";
     }
 
     std::cout << "\nTotal packets: " << total

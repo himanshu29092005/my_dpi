@@ -29,4 +29,5 @@ struct FiveTupleHash {
 struct Flow {
     int packets = 0;
     size_t bytes = 0;
+    std::string sni;
 };
