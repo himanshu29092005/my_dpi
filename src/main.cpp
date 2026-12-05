@@ -1,6 +1,8 @@
 #include <iostream>
+#include <unordered_map>
 #include "pcap_reader.h"
 #include "packet_parser.h"
+#include "types.h"
 
 int main(int argc, char* argv[]) {
     if (argc < 2) {
@@ -11,25 +13,36 @@ int main(int argc, char* argv[]) {
     PcapReader reader;
     if (!reader.open(argv[1])) return 1;
 
+    std::unordered_map<FiveTuple, Flow, FiveTupleHash> flows;
     RawPacket pkt;
-    int total = 0, tcp = 0, udp = 0, skipped = 0;
+    int total = 0;
 
     while (reader.readNextPacket(pkt)) {
         total++;
         ParsedPacket p;
-        if (!PacketParser::parse(pkt, p)) {
-            skipped++;
-            continue;
-        }
-        if (p.protocol == 6) tcp++; else udp++;
+        if (!PacketParser::parse(pkt, p)) continue;
 
-        std::cout << (p.protocol == 6 ? "TCP " : "UDP ")
-                  << p.src_ip << ":" << p.src_port << " -> "
-                  << p.dst_ip << ":" << p.dst_port
-                  << "  payload=" << p.payload_length << "\n";
+        FiveTuple t;
+        t.src_ip = p.src_ip;
+        t.dst_ip = p.dst_ip;
+        t.src_port = p.src_port;
+        t.dst_port = p.dst_port;
+        t.protocol = p.protocol;
+
+        Flow& f = flows[t];      // nahi hai toh naya ban jaata hai
+        f.packets++;
+        f.bytes += pkt.data.size();
     }
 
-    std::cout << "\nTotal: " << total << " | TCP: " << tcp
-              << " | UDP: " << udp << " | Skipped: " << skipped << "\n";
+    for (const auto& [t, f] : flows) {
+        std::cout << (t.protocol == 6 ? "TCP " : "UDP ")
+                  << t.src_ip << ":" << t.src_port << " -> "
+                  << t.dst_ip << ":" << t.dst_port
+                  << "  packets=" << f.packets
+                  << " bytes=" << f.bytes << "\n";
+    }
+
+    std::cout << "\nTotal packets: " << total
+              << " | Unique flows: " << flows.size() << "\n";
     return 0;
 }
