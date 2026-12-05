@@ -2,7 +2,7 @@
 
 A network traffic analyzer that reads `.pcap` captures, identifies which application each connection belongs to (YouTube, Facebook, GitHub, ...) **even for encrypted HTTPS traffic**, applies blocking rules, and writes a filtered capture plus a report.
 
-**Live demo:** https://APNA-LINK.onrender.com
+**Live demo:** https://my-dpi.onrender.com
 (Upload a classic `.pcap` file, pick what to block, download the filtered result. The free-tier host may take up to a minute to wake up on the first visit.)
 
 > Architecture inspired by [perryvegehan/Packet_analyzer](https://github.com/perryvegehan/Packet_analyzer). This is my own implementation, not a fork.
