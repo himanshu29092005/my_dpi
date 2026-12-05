@@ -5,7 +5,6 @@ A network traffic analyzer that reads `.pcap` captures, identifies which applica
 **Live demo:** https://my-dpi.onrender.com
 (Upload a classic `.pcap` file, pick what to block, download the filtered result. The free-tier host may take up to a minute to wake up on the first visit.)
 
-> Architecture inspired by [perryvegehan/Packet_analyzer](https://github.com/perryvegehan/Packet_analyzer). This is my own implementation, not a fork.
 
 ## What it does
 
